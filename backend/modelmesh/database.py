@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from decimal import Decimal
+from hashlib import sha256
 from typing import Any
 from uuid import uuid4
 
@@ -69,6 +70,18 @@ class RequestLog(Base):
     model: Mapped[str | None] = mapped_column(String(63))
     provider: Mapped[str | None] = mapped_column(String(63))
     data: Mapped[dict[str, Any]] = mapped_column(JSON)
+
+
+class RequestContent(Base):
+    __tablename__ = "request_contents"
+    __table_args__ = (Index("ix_request_contents_tenant", "tenant"),)
+    request: Mapped[str] = mapped_column(
+        ForeignKey("requests.id", ondelete="CASCADE"), primary_key=True
+    )
+    tenant: Mapped[str] = mapped_column(ForeignKey("tenants.id"))
+    created: Mapped[float] = mapped_column(Double)
+    expires: Mapped[float] = mapped_column(Double, index=True)
+    payload: Mapped[str] = mapped_column(Text)
 
 
 class Attempt(Base):
@@ -225,9 +238,10 @@ class Database:
                 continue
             if key is not None and spec.scope == "key" and spec.subject != key:
                 continue
+            start = period_start(spec.period, instant)
             filters = [
                 Attempt.tenant == tenant,
-                Attempt.created >= period_start(spec.period, instant),
+                Attempt.created >= start,
             ]
             if spec.scope == "project":
                 filters.append(Attempt.project == spec.subject)
@@ -244,6 +258,7 @@ class Database:
                     "actual": actual,
                     "estimated": estimated,
                     "remaining": max(Decimal(0), spec.limit - total),
+                    "period_started": start,
                     "warning_reached": total >= spec.limit * Decimal(str(spec.warning)),
                 }
             )
@@ -309,6 +324,24 @@ class Database:
                 )
                 if sum(amounts.values()) + attempt.amount > job.spending_limit:
                     return "experiment_budget_exhausted"
+            if attempt.amount:
+                for budget in budgets:
+                    used = budget["actual"] + budget["estimated"] + budget["reserved"]
+                    threshold = budget["limit"] * Decimal(str(budget["warning"]))
+                    if used + attempt.amount < threshold:
+                        continue
+                    reference = f"{attempt.tenant}:{budget['id']}:{budget['period']}:{budget['period_started']}"
+                    event_id = "budget-" + sha256(reference.encode()).hexdigest()[:48]
+                    if not await db.get(Audit, event_id):
+                        db.add(
+                            Audit(
+                                id=event_id,
+                                tenant=attempt.tenant,
+                                actor="gateway",
+                                action="budget.warning " + budget["id"],
+                                created=now(),
+                            )
+                        )
             db.add(attempt)
         return None
 

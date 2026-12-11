@@ -52,6 +52,6 @@ class Settings(BaseSettings):
     def digest(self, purpose: str, value: str) -> str:
         return hmac.new(self.secret.encode(), f"{purpose}:{value}".encode(), "sha256").hexdigest()
 
-    def cipher(self) -> Fernet:
-        key = hashlib.sha256(b"modelmesh/provider/" + self.secret.encode()).digest()
+    def cipher(self, purpose: str = "provider") -> Fernet:
+        key = hashlib.sha256(f"modelmesh/{purpose}/{self.secret}".encode()).digest()
         return Fernet(base64.urlsafe_b64encode(key))

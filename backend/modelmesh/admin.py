@@ -1,17 +1,20 @@
 import asyncio
 import csv
 import io
+import json
 from collections import Counter, defaultdict
 from decimal import Decimal
 from typing import Annotated, Any
 from uuid import uuid4
 
 from argon2.exceptions import VerificationError
+from cryptography.fernet import InvalidToken
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from pydantic import Field, ValidationError
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
 
-from .database import AccessKey, Attempt, Audit, Record, RequestLog, Tenant, now
+from .chat_content import DAY
+from .database import AccessKey, Attempt, Audit, Record, RequestContent, RequestLog, Tenant, now
 from .providers import ProviderError, endpoint
 from .routing import PRESETS, provider_key
 from .schema import (
@@ -188,6 +191,24 @@ async def update_settings(request: Request, body: TenantSpec, pr: Admin):
         tenant = await db.get(Tenant, pr.tenant)
         if not tenant:
             raise GatewayError(404, "not_found", "Workspace is unavailable")
+        body = body.model_copy(
+            update={
+                field: tenant.data[field]
+                for field in ("log_chat_content", "content_retention_days")
+                if field in tenant.data and field not in body.model_fields_set
+            }
+        )
+        content = RequestContent.tenant == pr.tenant
+        if tenant.data.get("log_chat_content") and not body.log_chat_content:
+            await db.execute(delete(RequestContent).where(content))
+        elif body.content_retention_days < tenant.data.get("content_retention_days", 7):
+            deadline = RequestContent.created + body.content_retention_days * DAY
+            await db.execute(
+                update(RequestContent)
+                .where(content, RequestContent.expires > deadline)
+                .values(expires=deadline)
+            )
+            await db.execute(delete(RequestContent).where(content, RequestContent.expires <= now()))
         tenant.data = body.model_dump(mode="json")
         audit(db, pr.tenant, pr.username, "settings.update")
     return body
@@ -434,7 +455,60 @@ async def inspect(request: Request, id: Slug, pr: Reader):
         row = await db.get(RequestLog, id)
         if not row or row.tenant != pr.tenant:
             raise GatewayError(404, "not_found", "Request was not found")
-        return {**request_item(row), "explanation": row.data}
+        result = {**request_item(row), "explanation": row.data}
+        if pr.role in {"admin", "owner"}:
+            result["content_available"] = bool(
+                await db.scalar(
+                    select(RequestContent.request).where(
+                        RequestContent.request == id,
+                        RequestContent.tenant == pr.tenant,
+                        RequestContent.expires > now(),
+                    )
+                )
+            )
+        return result
+
+
+@router.get("/requests/{id}/content")
+async def inspect_content(request: Request, id: Slug, pr: Admin):
+    g = gateway(request)
+    async with g.db.write(pr.tenant) as db:
+        row = await db.scalar(
+            select(RequestContent).where(
+                RequestContent.request == id,
+                RequestContent.tenant == pr.tenant,
+                RequestContent.expires > now(),
+            )
+        )
+        if not row:
+            raise GatewayError(404, "not_found", "No captured chat content is available")
+        try:
+            content = json.loads(g.config.cipher("request-content").decrypt(row.payload.encode()))
+        except InvalidToken as exc:
+            raise GatewayError(
+                503, "content_unavailable", "Captured content is unavailable"
+            ) from exc
+        audit(db, pr.tenant, pr.username, "request.content.inspect " + id)
+        return {**content, "expires_at": iso(row.expires)}
+
+
+@router.get("/budget-events")
+async def budget_events(request: Request, pr: Admin):
+    async with gateway(request).db.session() as db:
+        rows = await db.scalars(
+            select(Audit)
+            .where(Audit.tenant == pr.tenant, Audit.action.startswith("budget.warning "))
+            .order_by(Audit.created.desc())
+            .limit(100)
+        )
+        return [
+            {
+                "id": row.id,
+                "budget": row.action.removeprefix("budget.warning "),
+                "created_at": iso(row.created),
+            }
+            for row in rows
+        ]
 
 
 class Feedback(Strict):

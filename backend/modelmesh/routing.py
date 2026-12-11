@@ -127,6 +127,7 @@ async def decide(
     providers = {id: ProviderSpec.model_validate(data) for id, data in catalog["provider"].items()}
     manual = request.model != "auto" and not request.model.startswith("auto:")
     strategy = policy.strategy
+    requires_private = key.private or request.mesh.private or strategy == "privacy_first"
     instant = now()
     weights = policy.weights.model_dump()
     presets = {
@@ -177,9 +178,7 @@ async def decide(
             continue
         if not key.allow_mock and provider.kind == "mock":
             reasons.append("mock provider requires key permission")
-        if (
-            key.private or request.mesh.private or strategy == "privacy_first"
-        ) and not provider.private:
+        if requires_private and not provider.private:
             reasons.append("private deployment required")
         if request.mesh.deployment and request.mesh.deployment != provider.deployment:
             reasons.append("deployment restriction")
@@ -317,6 +316,7 @@ async def decide(
             {"id": b["id"], "remaining": str(b["remaining"]), "hard": b["hard"]} for b in budgets
         ],
         "constraints": {
+            "private": requires_private,
             "max_cost": str(cost_limit) if cost_limit is not None else None,
             "max_latency_ms": latency_limit,
         },

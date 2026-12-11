@@ -368,6 +368,8 @@ class TenantSpec(Strict):
     tpm: int = Field(3_000_000, ge=1, le=100_000_000)
     concurrency: int = Field(250, ge=1, le=2000)
     retention_days: int = Field(30, ge=1, le=3650)
+    log_chat_content: bool = False
+    content_retention_days: int = Field(7, ge=1, le=30)
 
 
 class ProjectSpec(Strict):

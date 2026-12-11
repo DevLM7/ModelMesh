@@ -45,7 +45,15 @@ The Next.js production build and all three standalone Playwright workflows passe
 
 Direct chat and SSE passed against the OpenAI-compatible endpoint of a real local llama.cpp server running SmolLM2-135M-Instruct. The JSON and streaming benchmark jobs each completed four out of four samples and reported 172 tokens. Both used a $0.02 job limit and a zero-cost local tariff. JSON and CSV downloads passed. [llama.cpp release](https://github.com/ggml-org/llama.cpp/releases/tag/b13171) · [SmolLM2 model](https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF)
 
-The standalone Docker Compose CLI accepted the resolved configuration with `docker-compose config --quiet`. Service startup and image builds could not run because the host has no Docker Engine connection.
+The standalone Docker Compose CLI accepted the resolved configuration. GitHub Actions built the backend and frontend images, started Compose and passed both gateway and console HTTP health checks. [GitHub Actions image and Compose job](https://github.com/DevLM7/ModelMesh/actions/runs/48794248231/job/150015097969)
+
+## Completion checks
+
+The completion changes add encrypted workspace opt-in chat text capture, configurable expiry and audit records for reads and budget warnings. Tests cover JSON and SSE capture, credential redaction, viewer and workspace isolation, disabling capture, shortened retention, privacy-first cache bypass and warning deduplication under concurrent requests.
+
+The native PostgreSQL, pgvector and Redis integration pass ran 63 backend tests with 80% statement coverage. The redaction refinement added one focused test afterward.
+
+The security diff review found a costly synchronous redaction pattern before publication. The follow-up bounds header and email matches and starts token searches at token boundaries. It also fetches captured text afresh when the operator reopens it.
 
 ## Routing benchmarks
 
@@ -90,6 +98,6 @@ To repeat the burst, set `MM_LOAD_DATABASE` to an empty disposable `postgresql+a
 
 Live hosted-provider calls still need configured credentials. The hosted-provider suites use controlled HTTP fixtures. The live local check exercised the custom OpenAI-compatible adapter. The Ollama-specific endpoint was covered by contract tests.
 
-Administrative rate control and budget warnings are visible inside the platform. External budget-alert delivery, raw content logging, SSO and advanced evaluation plug-ins remain outside the delivered implementation.
+External budget-alert delivery, SSO and advanced evaluation plug-ins remain optional enhancements.
 
 Before production use, run Compose in a Docker environment, verify the models and rates registered for your provider accounts, repeat load tests on your target deployment, and set provider-side spending caps, TLS and egress policy.

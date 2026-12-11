@@ -44,6 +44,7 @@ async def test_upgrade_check_and_downgrade(tmp_path, kind):
             "audit_events",
             "benchmark_jobs",
             "benchmark_checkpoints",
+            "request_contents",
         } <= set(names)
     finally:
         await db.engine.dispose()

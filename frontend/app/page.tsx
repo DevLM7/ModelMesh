@@ -50,12 +50,13 @@ function Brand() {
 }
 
 function Login() {
+  const ready = useSyncExternalStore(subscribeSession, () => true, () => false)
   const [tenant, setTenant] = useState("default")
   const [username, setUsername] = useState("admin")
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
-  return <main className="login"><form className="panel stack" onSubmit={async event => {
+  return <main className="login"><form className="panel stack" method="post" onSubmit={async event => {
     event.preventDefault()
     setError("")
     setBusy(true)
@@ -65,11 +66,11 @@ function Login() {
   }}>
     <Brand/>
     <div><h1>Sign in to your workspace</h1><p className="subtle">Use your ModelMesh administrator or viewer account.</p></div>
-    <Field name="Workspace"><input value={tenant} onChange={event => setTenant(event.target.value)} required/></Field>
-    <Field name="Username"><input autoComplete="username" value={username} onChange={event => setUsername(event.target.value)} required/></Field>
-    <Field name="Password"><input type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} required/></Field>
+    <Field name="Workspace"><input value={tenant} onChange={event => setTenant(event.target.value)} disabled={!ready} required/></Field>
+    <Field name="Username"><input autoComplete="username" value={username} onChange={event => setUsername(event.target.value)} disabled={!ready} required/></Field>
+    <Field name="Password"><input type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} disabled={!ready} required/></Field>
     <ErrorBox message={error}/>
-    <Button disabled={busy} variant="primary" type="submit">{busy ? "Signing in…" : "Sign in"}</Button>
+    <Button disabled={!ready || busy} variant="primary" type="submit">{busy ? "Signing in…" : "Sign in"}</Button>
   </form></main>
 }
 

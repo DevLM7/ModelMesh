@@ -278,6 +278,9 @@ async def test_atomic_budget_and_soft_warning(mesh):
     warn = next(row for row in balances if row["id"] == "warn")
     assert Decimal(day["reserved"]) == 0 and Decimal(day["estimated"]) == Decimal("0.0011")
     assert warn["warning_reached"]
+    events = await mesh.client.get("/admin/budget-events", headers=admin)
+    assert events.is_success
+    assert [event["budget"] for event in events.json()] == ["warn"]
 
 
 async def test_test_provider_ssrf_and_credential_redaction(mesh):

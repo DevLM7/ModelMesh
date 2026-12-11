@@ -126,6 +126,8 @@ export function Registry({token, kind, admin}: {token: string; kind: Collection;
   const [order, setOrder] = useState("id")
   const [inspected, setInspected] = useState<Row | null>(null)
   const resource = useLoad<Row[]>("/admin/" + kind, token, revision, kind === "providers" ? 10_000 : 0)
+  const budgetEvents = useLoad<{id: string; budget: string; created_at: string}[]>(
+    kind === "budgets" && admin ? "/admin/budget-events" : "", token, revision, 10_000)
   const def = definitions[kind]
   const rows = (resource.data ?? []).filter(row => [row.id, row.label, row.kind, row.provider, row.scope].join(" ").toLowerCase().includes(search.toLowerCase()))
     .sort((a, b) => String(a[order] ?? a.id).localeCompare(String(b[order] ?? b.id)))
@@ -165,6 +167,11 @@ export function Registry({token, kind, admin}: {token: string; kind: Collection;
           }}>Test connection</Button>}</div></td>
       </tr>)}</Table> : <Empty message={search ? "No matching records." : "No " + kind + " configured."}/>}
     {inspected && <section className="stack"><header className="panel-heading"><h3>{inspected.id}</h3><Button onClick={() => setInspected(null)}>Close details</Button></header><pre>{JSON.stringify(inspected, null, 2)}</pre></section>}
+    {kind === "budgets" && admin && <section className="stack"><h3>Budget warnings</h3><ErrorBox message={budgetEvents.error}/>
+      {budgetEvents.loading ? <Loading/> : budgetEvents.data?.length ? <Table headings={["Budget", "Warning recorded"]}>
+        {budgetEvents.data.map(event => <tr key={event.id}><td>{event.budget}</td><td>{new Date(event.created_at).toLocaleString()}</td></tr>)}
+      </Table> : <Empty message="No budget warnings recorded."/>}
+    </section>}
     {editor && <Editor name={(editor === "new" ? "New " : "Edit ") + def.singular} token={token} path={"/admin/" + kind}
       defaults={def.defaults} fields={def.fields} existing={editor === "new" ? undefined : editor} close={saved => {
         setEditor(null); if (saved) {setRevision(revision + 1); setInspected(null)}
@@ -226,12 +233,14 @@ export function SettingsPage({session, signedOut}: {session: Session; signedOut:
   return <div className="stack">
     <section className="panel stack"><div className="panel-heading"><h2>Workspace and account</h2><div className="actions">
       <Button onClick={() => setEditor("password")}>Change password</Button>
-      {admin && <Button onClick={() => setEditor("settings")}>Edit workspace</Button>}
+      {admin && <Button disabled={!profile.data} onClick={() => setEditor("settings")}>Edit workspace</Button>}
       {session.role === "owner" && <Button onClick={() => setEditor("tenant")}>New workspace</Button>}
     </div></div><ErrorBox message={profile.error || workspaces.error || error}/>
     <div className="mini-row"><span>Signed in as</span><span>{session.username} · {session.role}</span></div>
     <div className="mini-row"><span>Workspaces</span><span>{workspaces.data?.map(row => row.id).join(", ") || session.tenant}</span></div>
     <div className="mini-row"><span>Retention</span><span>{String(profile.data?.workspace.retention_days ?? "—")} days</span></div>
+    <div className="mini-row"><span>Chat content capture</span><span>{profile.data?.workspace.log_chat_content
+      ? String(profile.data.workspace.content_retention_days) + " days" : "Off"}</span></div>
     {admin && <div className="toolbar"><label htmlFor="invalidate-project">Project ID</label><input id="invalidate-project" value={project} onChange={event => setProject(event.target.value)}/>
       <Button disabled={!project} onClick={async () => {
         setError("")
@@ -247,7 +256,9 @@ export function SettingsPage({session, signedOut}: {session: Session; signedOut:
     </section></>}
     {editor === "settings" && <Editor name="Edit workspace" token={session.token} path="/admin/settings" hasId={false} close={close}
       defaults={profile.data?.workspace || {}} fields={[field("label", "Workspace name"), field("rpm", "Requests per minute", "number"),
-        field("tpm", "Tokens per minute", "number"), field("concurrency", "Concurrent requests", "number"), field("retention_days", "Retention days", "number")]}/>}
+        field("tpm", "Tokens per minute", "number"), field("concurrency", "Concurrent requests", "number"), field("retention_days", "Retention days", "number"),
+        {...field("log_chat_content", "Capture chat text", "boolean"), hint: "Workspace administrators can inspect captured text. Turning capture off deletes saved copies."},
+        field("content_retention_days", "Chat content retention (days)", "number")]}/>}
     {editor === "member" && <Editor name="Add or update member" token={session.token} path="/admin/members" close={close}
       defaults={{role: "viewer"}} fields={[field("role", "Role", "select", ["viewer", "admin"]), field("password", "Password", "secret")]}/>}
     {editor === "tenant" && <Editor name="New workspace" token={session.token} path="/admin/tenants" method="POST" close={close}

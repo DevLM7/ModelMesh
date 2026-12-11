@@ -206,8 +206,7 @@ class Gateway:
                 decision.policy.cache_ttl
                 and request.mesh.cache
                 and key.spec.allow_cache
-                and not request.mesh.private
-                and not key.spec.private
+                and not detail["constraints"]["private"]
                 and cache_safe
             ):
                 version = await self.state.get(f"cache-version:{scope}")

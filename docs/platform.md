@@ -60,6 +60,8 @@ flowchart TD
 
 The request explorer stores configuration selectors, cache outcome, ranked candidates, rejection reasons, attempt statuses, timing and token counts. Request and attempt identifiers correlate records. Prometheus labels use bounded outcomes and provider kinds. The trace exporter records stage spans without request content. For stream errors after output starts, clients receive an SSE error and the stream ends without a completion sentinel.
 
+Chat text capture is off by default. A workspace administrator can enable it in **Settings → Edit workspace** and choose 1 to 30 days of retention. The default is seven days. Successful chat responses can store up to 16,384 combined characters of request and reply text, encrypted separately from request metadata. Private requests, private keys, privacy-first routes, embeddings, benchmark runs, tool messages, tool arguments and images are excluded. Capture replaces recognizable credentials and email addresses. Other sensitive content may remain in the text. Authorized administrators can open the captured chat from Request Explorer, and access is audited. Expired content is immediately unavailable and is removed by hourly maintenance. Shortening retention applies to existing copies. Turning capture off deletes existing copies from the live database. Backup retention follows the deployment's separate policy.
+
 ## Routing and adaptive selection
 
 ```mermaid
@@ -105,6 +107,8 @@ HTTP rate limits use Redis fixed UTC-minute windows and atomic watch-and-update 
 
 Budgets can apply daily or monthly to a workspace, project or key. The lock and reservation serialize admission against concurrent spend. Each attempt stores the input, output and cached-token price snapshot. Money is computed with `Decimal`, with tier prices in USD per million tokens. Usage reports distinguish provider-reported and gateway-estimated values. Mock charges are simulated and marked estimated. Missing or ambiguous billable usage remains estimated until an operator reconciles it outside the gateway. Token estimates are conservative heuristics and provider-reported usage can exceed a reservation, so upstream provider spending controls are still required for a strict invoice cap. Active requests abandoned by a process are marked interrupted during periodic maintenance and their reservations are treated as estimated spend.
 
+The Budgets page displays active spending and recent warning events. The gateway records a warning when an accepted reservation brings the budget to or above its configured threshold. It counts reported, estimated and held amounts against the threshold and deduplicates warnings within the budget's UTC period while the audit event is retained.
+
 Exact caching requires key permission, a nonzero policy TTL and a request with `mesh.cache=true`. Cache identity includes workspace, project, chosen model, request data, resolved catalog and policy revision, and invalidation version. Requests with tools, streaming or a private requirement bypass exact caching. The cache replays output across equivalent calls, including stochastic output. Redis should have a configured memory ceiling. Use `noeviction` for the shared coordination instance so security and admission keys are preserved. Entries are limited to 256 KiB and age out via TTL. The gateway applies eligibility checks even for existing cached results.
 
 Semantic caching is optional and requires PostgreSQL with pgvector and database privileges to initialize the cache schema. Add a zero-priced private embedding model allowed by the inference key, set `semantic_embedding_model`, choose a policy TTL and cosine threshold, and opt in with `mesh.cache=true`, `mesh.semantic_cache=true` and `mesh.task="creative"`. It applies only to single text prompts without a system message, tools, structured output, or private generation constraints. The embedding is routed and accounted separately on the same key and therefore needs additional request capacity. The stored vector and response are opt-in cached content. A cache lookup uses cosine distance and exact tenant, project, model configuration and generation compatibility. A failed lookup or embedding degrades to live inference. Invalidating the project swaps namespaces until stored records expire.
@@ -131,13 +135,15 @@ Inference keys and administrative sessions use different token types. Bootstrap 
 | `POST/GET/DELETE /admin/session` | Sign in, read session, sign out |
 | `GET /admin/tenants`, `POST /admin/tenants/{id}` | List workspaces or create a workspace |
 | `GET /admin/members`, `PUT /admin/members/{id}` | Membership lookup and management |
-| `PUT /admin/settings` | Workspace rate limit, concurrency and retention |
+| `PUT /admin/settings` | Workspace rate limits, concurrency, retention and chat content capture |
 | `GET /admin/{providers,models,policies,projects,budgets}` | Tenant catalog and current budget balances |
 | `PUT /admin/{providers,models,policies,projects,budgets}/{id}` | Update catalog item |
 | `POST /admin/providers/{id}/check` | Active provider connection test |
 | `GET/POST /admin/keys`, `DELETE /admin/keys/{id}` | Create, list and revoke inference access |
 | `POST /admin/routing/simulate` | Run the same routing engine without provider dispatch |
 | `GET /admin/requests`, `GET /admin/requests/{id}` | Filter, paginate, export and inspect request records |
+| `GET /admin/requests/{id}/content` | Administrator access to unexpired captured chat text with an audit entry |
+| `GET /admin/budget-events` | Recent workspace budget warnings for administrators |
 | `POST /admin/requests/{id}/feedback` | Record an explicit labeled quality score |
 | `POST /admin/password` | Change the current account password and invalidate its sessions |
 | `GET /admin/analytics`, `GET /admin/audit` | Tenant telemetry and change history |
@@ -184,5 +190,5 @@ The Locust workload can exercise a running deployment with a mock-enabled infere
 - Estimated budget reservations cannot guarantee final upstream invoices. Use provider-side spend limits alongside ModelMesh.
 - Request and attempt history is retained for at least 32 days to preserve monthly budgets. Workspace retention governs audit records and longer request retention. Aggregate analytics cap response work to 10,000 requests and 30,000 attempts per query and report truncation.
 - Live benchmarks share the selected providers' operational routing state and vendor quotas. They exercise registered tariffs, so reconcile actual vendor invoices when validating a production deployment.
-- Tenant members use local password accounts. SSO, per-user multi-tenant memberships, key editing, notification delivery, and opt-in raw request logging are outside the current implementation.
+- Tenant members use local password accounts. SSO, per-user multi-tenant memberships, key editing and external notification delivery are outside the current implementation.
 - Redistribution of Docker images and packages is a separate release action. No cloud account or model is provisioned by this repository.

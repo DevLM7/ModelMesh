@@ -130,6 +130,27 @@ export function Explain({explanation}: {explanation: Explanation}) {
   </div>
 }
 
+function CapturedChat({token, id}: {token: string; id: string}) {
+  const [visible, setVisible] = useState(false)
+  return <div className="stack">
+    <div><Button aria-expanded={visible} onClick={() => setVisible(!visible)}>{visible ? "Hide captured chat" : "View captured chat"}</Button></div>
+    {visible && <CapturedChatDetails token={token} id={id}/>}
+  </div>
+}
+
+function CapturedChatDetails({token, id}: {token: string; id: string}) {
+  const content = useLoad<{messages: {role: string; content: string}[]; response: string; expires_at: string}>(
+    "/admin/requests/" + encodeURIComponent(id) + "/content", token)
+  return <>
+    {content.loading && <Loading/>}<ErrorBox message={content.error}/>
+    {content.data && <>
+      {content.data.messages.map((entry, index) => <div key={index}><h4>{label(entry.role)}</h4><pre>{entry.content}</pre></div>)}
+      {content.data.response && <div><h4>Response</h4><pre>{content.data.response}</pre></div>}
+      <small>Expires {new Date(content.data.expires_at).toLocaleString()}</small>
+    </>}
+  </>
+}
+
 export function RequestsPage({token, project, admin}: {token: string; project: string; admin: boolean}) {
   const selected = useSyncExternalStore(subscribe, hash, () => "")
   const [filters, setFilters] = useState(() => ({id: "", model: "", provider: "", status: "", after: "", before: "", min_latency: "",
@@ -141,11 +162,12 @@ export function RequestsPage({token, project, admin}: {token: string; project: s
     after: filters.after ? new Date(filters.after + "T00:00:00").getTime() / 1000 : undefined,
     before: filters.before ? new Date(filters.before + "T23:59:59").getTime() / 1000 : undefined})
   const results = useLoad<{data: RequestRow[]; has_more: boolean}>(path, token)
-  const inspected = useLoad<{explanation: Explanation}>(selected ? "/admin/requests/" + encodeURIComponent(selected) : "", token, revision)
+  const inspected = useLoad<{explanation: Explanation; content_available?: boolean}>(selected ? "/admin/requests/" + encodeURIComponent(selected) : "", token, revision)
   return <div className="stack">
     {selected && <section className="panel stack"><header className="panel-heading"><h2 className="code">{selected}</h2>
       <a href="#requests">Close inspection</a></header><ErrorBox message={inspected.error}/>
       {inspected.loading && <Loading/>}{inspected.data && <Explain explanation={inspected.data.explanation}/>}
+      {admin && inspected.data?.content_available && <CapturedChat key={selected} token={token} id={selected}/>}
       {inspected.data?.explanation.feedback != null && <div className="subtle">Recorded quality score {inspected.data.explanation.feedback}</div>}
       {admin && inspected.data?.explanation.status === "success" && inspected.data.explanation.feedback == null &&
         !["hit", "semantic_hit"].includes(inspected.data.explanation.cache || "") &&

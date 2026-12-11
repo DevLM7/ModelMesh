@@ -31,7 +31,7 @@ export default defineConfig({
       url: "http://127.0.0.1:" + backendPort + "/ready", timeout: 120_000, reuseExistingServer: false,
     },
     {
-      command: process.env.MM_E2E_PRODUCTION ? "npm run start" : "npm run dev -- --port " + consolePort,
+      command: process.env.MM_E2E_PRODUCTION ? "npm run start" : "npm run dev -- --hostname 127.0.0.1 --port " + consolePort,
       env: {NEXT_TELEMETRY_DISABLED: "1", PORT: consolePort, HOSTNAME: "127.0.0.1", MM_BACKEND_URL: "http://127.0.0.1:" + backendPort},
       url: "http://127.0.0.1:" + consolePort, timeout: 120_000, reuseExistingServer: false,
     },

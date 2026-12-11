@@ -17,8 +17,18 @@ from starlette.middleware.cors import CORSMiddleware
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .admin import router as admin_router
+from .chat_content import ChatCapture
 from .config import Settings
-from .database import Attempt, Audit, BenchmarkJob, Database, RequestLog, Tenant, now
+from .database import (
+    Attempt,
+    Audit,
+    BenchmarkJob,
+    Database,
+    RequestContent,
+    RequestLog,
+    Tenant,
+    now,
+)
 from .gateway import Gateway
 from .providers import Adapters
 from .schema import Chat, Embedding
@@ -100,7 +110,8 @@ class Boundary:
 async def retention(database: Database, settings: Settings, semantic: SemanticCache | None) -> None:
     while True:
         try:
-            async with database.session() as db:
+            async with database.session.begin() as db:
+                await db.execute(delete(RequestContent).where(RequestContent.expires <= now()))
                 tenants = list(await db.scalars(select(Tenant)))
             for tenant in tenants:
                 cutoff = now() - tenant.data.get("retention_days", 30) * 86400
@@ -231,6 +242,7 @@ def create_app(settings: Settings | None = None, *, benchmark_worker: bool = Tru
         g = request.app.state.gateway
         async with g.db.session() as db:
             await db.execute(text("SELECT 1 FROM tenants LIMIT 1"))
+            await db.execute(select(RequestContent.request).limit(1))
             if benchmark_worker:
                 await db.execute(select(BenchmarkJob.id).limit(1))
         if g.state.redis:
@@ -271,6 +283,7 @@ def create_app(settings: Settings | None = None, *, benchmark_worker: bool = Tru
         g = request.app.state.gateway
         generator = g.run(access, body, request.state.id)
         streaming = isinstance(body, Chat) and body.stream
+        capture = ChatCapture.start(body, access) if isinstance(body, Chat) else None
 
         # Monitor socket disconnect while waiting for the first upstream event.
         async def full_response():
@@ -304,13 +317,22 @@ def create_app(settings: Settings | None = None, *, benchmark_worker: bool = Tru
             if not streaming or task.cancelled():
                 await generator.aclose()
         if not streaming:
+            if capture:
+                capture.append(first, "message")
+                await capture.save(g.db, g.config, access.tenant, request.state.id)
             return first
 
         async def events():
             try:
+                if capture:
+                    capture.append(first, "delta")
                 yield "data: " + json.dumps(first, ensure_ascii=False) + "\n\n"
                 async for event in generator:
+                    if capture:
+                        capture.append(event, "delta")
                     yield "data: " + json.dumps(event, ensure_ascii=False) + "\n\n"
+                if capture:
+                    await capture.save(g.db, g.config, access.tenant, request.state.id)
                 yield "data: [DONE]\n\n"
             except GatewayError as exc:
                 yield "data: " + json.dumps(exc.payload()) + "\n\n"

@@ -1,0 +1,2074 @@
+{
+  "simulated": true,
+  "configuration": {
+    "workload": 12,
+    "concurrency": 2,
+    "seed": 42,
+    "policies": [
+      "round-robin",
+      "cheapest",
+      "fastest",
+      "balanced",
+      "adaptive"
+    ],
+    "failure": {
+      "response": "ModelMesh mock response.",
+      "latency_ms": 15,
+      "token_delay_ms": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "failure_rate": 0.0,
+      "failure": "outage",
+      "failure_for_seconds": 0.0,
+      "failure_started_at": "2026-12-10T20:30:41.881153Z",
+      "seed": 42
+    },
+    "recovery": false,
+    "stream": false,
+    "budget": null
+  },
+  "dataset": {
+    "cases": 1,
+    "custom": false
+  },
+  "environment": {
+    "platform": "Windows-10-10.0.26300-SP0",
+    "python": "3.11.5",
+    "cpus": 8,
+    "transport": "in-process ASGI",
+    "database": "SQLite"
+  },
+  "method": "Independent mock catalog and state per policy. Identical case order and seeds. Recovery probe is excluded from results; elapsed throughput includes phase changes and inspection. Concurrent scheduling affects routing and timings.",
+  "results": [
+    {
+      "policy": "round-robin",
+      "requests": 12,
+      "successes": 12,
+      "success_rate": 1.0,
+      "requests_per_second": 4.718,
+      "p50_ms": 371.757,
+      "p95_ms": 526.704,
+      "p99_ms": 526.704,
+      "overhead_p95_ms": 384.426,
+      "ttft_p95_ms": null,
+      "tokens": 672,
+      "estimated_cost": "0.000255360000",
+      "fallbacks": 0,
+      "quality": 1.0,
+      "evaluated": 12,
+      "circuit_before_recovery": "closed",
+      "circuit_after_recovery": "closed",
+      "recovery_ms": null,
+      "raw": [
+        {
+          "index": 0,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008960000",
+          "latency_ms": 526.704,
+          "ttft_ms": null,
+          "overhead_ms": 384.426,
+          "tokens": 56,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "b3229e3b454f4c97aa9c8ba0269408c2",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 32.379,
+              "cost": "0.000008960000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 53,
+                "completion_tokens": 3,
+                "total_tokens": 56
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "success": true,
+          "status": "success",
+          "model": "mock-fast",
+          "quality": true,
+          "cost": "0.000033600000",
+          "latency_ms": 467.305,
+          "ttft_ms": null,
+          "overhead_ms": 223.05,
+          "tokens": 56,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "7b90a5327da245dfa65d6ceb2e4a96c0",
+              "model": "mock-fast",
+              "provider": "mock-fast",
+              "status": "success",
+              "latency_ms": 110.76,
+              "cost": "0.000033600000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 53,
+                "completion_tokens": 3,
+                "total_tokens": 56
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008960000",
+          "latency_ms": 447.552,
+          "ttft_ms": null,
+          "overhead_ms": 288.278,
+          "tokens": 56,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "73e12455d42a4e85a2f45f096e85db1c",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 35.492,
+              "cost": "0.000008960000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 53,
+                "completion_tokens": 3,
+                "total_tokens": 56
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "success": true,
+          "status": "success",
+          "model": "mock-fast",
+          "quality": true,
+          "cost": "0.000033600000",
+          "latency_ms": 315.232,
+          "ttft_ms": null,
+          "overhead_ms": 184.185,
+          "tokens": 56,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "47cf64a95f6847ca96d20dc2b31c90b5",
+              "model": "mock-fast",
+              "provider": "mock-fast",
+              "status": "success",
+              "latency_ms": 10.131,
+              "cost": "0.000033600000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 53,
+                "completion_tokens": 3,
+                "total_tokens": 56
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "success": true,
+          "status": "success",
+          "model": "mock-fast",
+          "quality": true,
+          "cost": "0.000033600000",
+          "latency_ms": 473.665,
+          "ttft_ms": null,
+          "overhead_ms": 310.453,
+          "tokens": 56,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "af4488e97ac548b2aececf2cc11dd8e9",
+              "model": "mock-fast",
+              "provider": "mock-fast",
+              "status": "success",
+              "latency_ms": 3.202,
+              "cost": "0.000033600000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 53,
+                "completion_tokens": 3,
+                "total_tokens": 56
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008960000",
+          "latency_ms": 365.781,
+          "ttft_ms": null,
+          "overhead_ms": 203.924,
+          "tokens": 56,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "3a4f7fe8d8f14aec83de7be3f2038f71",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 20.551,
+              "cost": "0.000008960000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 53,
+                "completion_tokens": 3,
+                "total_tokens": 56
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 6,
+          "success": true,
+          "status": "success",
+          "model": "mock-fast",
+          "quality": true,
+          "cost": "0.000033600000",
+          "latency_ms": 371.757,
+          "ttft_ms": null,
+          "overhead_ms": 290.538,
+          "tokens": 56,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "6fc4c6d7f96b428aad915f92e6ce728d",
+              "model": "mock-fast",
+              "provider": "mock-fast",
+              "status": "success",
+              "latency_ms": 7.083,
+              "cost": "0.000033600000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 53,
+                "completion_tokens": 3,
+                "total_tokens": 56
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 7,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008960000",
+          "latency_ms": 491.526,
+          "ttft_ms": null,
+          "overhead_ms": 314.582,
+          "tokens": 56,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "a570797a090d4edbab1b059c22d07947",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 32.954,
+              "cost": "0.000008960000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 53,
+                "completion_tokens": 3,
+                "total_tokens": 56
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 8,
+          "success": true,
+          "status": "success",
+          "model": "mock-fast",
+          "quality": true,
+          "cost": "0.000033600000",
+          "latency_ms": 291.882,
+          "ttft_ms": null,
+          "overhead_ms": 198.9,
+          "tokens": 56,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "a29e4975a2c0415c9d233f67899194ad",
+              "model": "mock-fast",
+              "provider": "mock-fast",
+              "status": "success",
+              "latency_ms": 12.473,
+              "cost": "0.000033600000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 53,
+                "completion_tokens": 3,
+                "total_tokens": 56
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 9,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008960000",
+          "latency_ms": 314.575,
+          "ttft_ms": null,
+          "overhead_ms": 166.978,
+          "tokens": 56,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "09a0ec6a59f348169efb66f335a358ff",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 23.537,
+              "cost": "0.000008960000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 53,
+                "completion_tokens": 3,
+                "total_tokens": 56
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 10,
+          "success": true,
+          "status": "success",
+          "model": "mock-fast",
+          "quality": true,
+          "cost": "0.000033600000",
+          "latency_ms": 392.926,
+          "ttft_ms": null,
+          "overhead_ms": 222.004,
+          "tokens": 56,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "7f9bf947dee241f58eb3b0ec0072aae8",
+              "model": "mock-fast",
+              "provider": "mock-fast",
+              "status": "success",
+              "latency_ms": 6.739,
+              "cost": "0.000033600000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 53,
+                "completion_tokens": 3,
+                "total_tokens": 56
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 11,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008960000",
+          "latency_ms": 346.203,
+          "ttft_ms": null,
+          "overhead_ms": 227.789,
+          "tokens": 56,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "dc59ed468a5e4598a6905afc0c0cfb34",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 28.399,
+              "cost": "0.000008960000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 53,
+                "completion_tokens": 3,
+                "total_tokens": 56
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "policy": "cheapest",
+      "requests": 12,
+      "successes": 12,
+      "success_rate": 1.0,
+      "requests_per_second": 3.424,
+      "p50_ms": 500.023,
+      "p95_ms": 812.857,
+      "p99_ms": 812.857,
+      "overhead_p95_ms": 558.714,
+      "ttft_p95_ms": null,
+      "tokens": 660,
+      "estimated_cost": "0.000105600000",
+      "fallbacks": 0,
+      "quality": 1.0,
+      "evaluated": 12,
+      "circuit_before_recovery": "closed",
+      "circuit_after_recovery": "closed",
+      "recovery_ms": null,
+      "raw": [
+        {
+          "index": 0,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 812.857,
+          "ttft_ms": null,
+          "overhead_ms": 558.714,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "6f9fe85ffcab4e31b517bc433f70c307",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 19.883,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 614.235,
+          "ttft_ms": null,
+          "overhead_ms": 375.512,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "3f959c26a173455fbb35188ce2d6f4c1",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 29.82,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 590.46,
+          "ttft_ms": null,
+          "overhead_ms": 380.739,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "bad5907322284ebe939153ac312e0386",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 23.089,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 500.023,
+          "ttft_ms": null,
+          "overhead_ms": 304.55,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "d3af25932dcb4f1d8c9dcd001c825566",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 28.946,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 497.356,
+          "ttft_ms": null,
+          "overhead_ms": 359.088,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "1deafd136df545a0a116532633103207",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 21.151,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 441.343,
+          "ttft_ms": null,
+          "overhead_ms": 293.768,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "ce4318638c64438c8d1325fbeb69a0d7",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 27.737,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 6,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 564.265,
+          "ttft_ms": null,
+          "overhead_ms": 251.516,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "d55b9a1d0dcb4ec783232d6927d1f035",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 20.983,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 7,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 552.772,
+          "ttft_ms": null,
+          "overhead_ms": 269.191,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "7201bd6b151246668c82401130c7f031",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 32.117,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 8,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 432.806,
+          "ttft_ms": null,
+          "overhead_ms": 310.438,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "5dc15a171d72434d89fa797f3e4eb4ae",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 27.48,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 9,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 634.853,
+          "ttft_ms": null,
+          "overhead_ms": 444.453,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "a3494e50939541eab45376831716d039",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 18.62,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 10,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 479.279,
+          "ttft_ms": null,
+          "overhead_ms": 287.304,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "bf9325083fe34a179caf54e7b4f24d59",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 25.019,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 11,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 468.021,
+          "ttft_ms": null,
+          "overhead_ms": 296.87,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "89b5fd767ba04ca29cdf13dba75419a1",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 45.714,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "policy": "fastest",
+      "requests": 12,
+      "successes": 12,
+      "success_rate": 1.0,
+      "requests_per_second": 3.677,
+      "p50_ms": 499.309,
+      "p95_ms": 714.401,
+      "p99_ms": 714.401,
+      "overhead_p95_ms": 490.121,
+      "ttft_p95_ms": null,
+      "tokens": 660,
+      "estimated_cost": "0.000396000000",
+      "fallbacks": 0,
+      "quality": 1.0,
+      "evaluated": 12,
+      "circuit_before_recovery": "closed",
+      "circuit_after_recovery": "closed",
+      "recovery_ms": null,
+      "raw": [
+        {
+          "index": 0,
+          "success": true,
+          "status": "success",
+          "model": "mock-fast",
+          "quality": true,
+          "cost": "0.000033000000",
+          "latency_ms": 532.751,
+          "ttft_ms": null,
+          "overhead_ms": 344.71,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "7c5c4724c11c4b44852eb3714293300d",
+              "model": "mock-fast",
+              "provider": "mock-fast",
+              "status": "success",
+              "latency_ms": 1.042,
+              "cost": "0.000033000000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "success": true,
+          "status": "success",
+          "model": "mock-fast",
+          "quality": true,
+          "cost": "0.000033000000",
+          "latency_ms": 488.88,
+          "ttft_ms": null,
+          "overhead_ms": 313.684,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "2c4adec9252541868c16dd791e2f5cf4",
+              "model": "mock-fast",
+              "provider": "mock-fast",
+              "status": "success",
+              "latency_ms": 11.673,
+              "cost": "0.000033000000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "success": true,
+          "status": "success",
+          "model": "mock-fast",
+          "quality": true,
+          "cost": "0.000033000000",
+          "latency_ms": 398.019,
+          "ttft_ms": null,
+          "overhead_ms": 207.695,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "0f44fa76ce38448380a838d5075c617a",
+              "model": "mock-fast",
+              "provider": "mock-fast",
+              "status": "success",
+              "latency_ms": 2.491,
+              "cost": "0.000033000000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "success": true,
+          "status": "success",
+          "model": "mock-fast",
+          "quality": true,
+          "cost": "0.000033000000",
+          "latency_ms": 297.411,
+          "ttft_ms": null,
+          "overhead_ms": 204.402,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "e4abc83992234ccab5f871ff1c8ebae1",
+              "model": "mock-fast",
+              "provider": "mock-fast",
+              "status": "success",
+              "latency_ms": 10.861,
+              "cost": "0.000033000000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "success": true,
+          "status": "success",
+          "model": "mock-fast",
+          "quality": true,
+          "cost": "0.000033000000",
+          "latency_ms": 320.647,
+          "ttft_ms": null,
+          "overhead_ms": 200.548,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "37277e2de28c4da294caa08925c0f2cd",
+              "model": "mock-fast",
+              "provider": "mock-fast",
+              "status": "success",
+              "latency_ms": 2.776,
+              "cost": "0.000033000000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "success": true,
+          "status": "success",
+          "model": "mock-fast",
+          "quality": true,
+          "cost": "0.000033000000",
+          "latency_ms": 499.309,
+          "ttft_ms": null,
+          "overhead_ms": 309.67,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "5e93490e2aa1449ea1be40a933cf5368",
+              "model": "mock-fast",
+              "provider": "mock-fast",
+              "status": "success",
+              "latency_ms": 5.698,
+              "cost": "0.000033000000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 6,
+          "success": true,
+          "status": "success",
+          "model": "mock-fast",
+          "quality": true,
+          "cost": "0.000033000000",
+          "latency_ms": 714.401,
+          "ttft_ms": null,
+          "overhead_ms": 458.37,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "1e7e978efbfa4eab8ad3d5d3468099ca",
+              "model": "mock-fast",
+              "provider": "mock-fast",
+              "status": "success",
+              "latency_ms": 49.066,
+              "cost": "0.000033000000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 7,
+          "success": true,
+          "status": "success",
+          "model": "mock-fast",
+          "quality": true,
+          "cost": "0.000033000000",
+          "latency_ms": 576.762,
+          "ttft_ms": null,
+          "overhead_ms": 388.247,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "40793f6a659744ab9089ed292cecf260",
+              "model": "mock-fast",
+              "provider": "mock-fast",
+              "status": "success",
+              "latency_ms": 13.633,
+              "cost": "0.000033000000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 8,
+          "success": true,
+          "status": "success",
+          "model": "mock-fast",
+          "quality": true,
+          "cost": "0.000033000000",
+          "latency_ms": 444.654,
+          "ttft_ms": null,
+          "overhead_ms": 242.33,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "16527e15c10945ec90a5ecf6fdec744a",
+              "model": "mock-fast",
+              "provider": "mock-fast",
+              "status": "success",
+              "latency_ms": 12.003,
+              "cost": "0.000033000000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 9,
+          "success": true,
+          "status": "success",
+          "model": "mock-fast",
+          "quality": true,
+          "cost": "0.000033000000",
+          "latency_ms": 527.908,
+          "ttft_ms": null,
+          "overhead_ms": 310.712,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "38df62e672124e87bca83b9d8a9fee37",
+              "model": "mock-fast",
+              "provider": "mock-fast",
+              "status": "success",
+              "latency_ms": 26.423,
+              "cost": "0.000033000000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 10,
+          "success": true,
+          "status": "success",
+          "model": "mock-fast",
+          "quality": true,
+          "cost": "0.000033000000",
+          "latency_ms": 619.327,
+          "ttft_ms": null,
+          "overhead_ms": 484.792,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "a4311c67ff2947c5b54b544b5da30f5f",
+              "model": "mock-fast",
+              "provider": "mock-fast",
+              "status": "success",
+              "latency_ms": 17.262,
+              "cost": "0.000033000000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 11,
+          "success": true,
+          "status": "success",
+          "model": "mock-fast",
+          "quality": true,
+          "cost": "0.000033000000",
+          "latency_ms": 638.582,
+          "ttft_ms": null,
+          "overhead_ms": 490.121,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "094a78aad2334a5a8005cac13b4c3461",
+              "model": "mock-fast",
+              "provider": "mock-fast",
+              "status": "success",
+              "latency_ms": 26.844,
+              "cost": "0.000033000000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "policy": "balanced",
+      "requests": 12,
+      "successes": 12,
+      "success_rate": 1.0,
+      "requests_per_second": 5.267,
+      "p50_ms": 328.32,
+      "p95_ms": 534.159,
+      "p99_ms": 534.159,
+      "overhead_p95_ms": 339.045,
+      "ttft_p95_ms": null,
+      "tokens": 660,
+      "estimated_cost": "0.000105600000",
+      "fallbacks": 0,
+      "quality": 1.0,
+      "evaluated": 12,
+      "circuit_before_recovery": "closed",
+      "circuit_after_recovery": "closed",
+      "recovery_ms": null,
+      "raw": [
+        {
+          "index": 0,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 371.795,
+          "ttft_ms": null,
+          "overhead_ms": 223.447,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "57580b80f71241c68b792ecd6d463ae3",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 21.702,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 323.729,
+          "ttft_ms": null,
+          "overhead_ms": 154.123,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "e303d704d8c2456485c5ebc1b06593ca",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 19.847,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 394.631,
+          "ttft_ms": null,
+          "overhead_ms": 186.214,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "f44421eeffaf4891986ade8c4ce11498",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 28.688,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 308.701,
+          "ttft_ms": null,
+          "overhead_ms": 195.97,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "dee95923472a4745881e15c72c45403b",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 31.013,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 534.159,
+          "ttft_ms": null,
+          "overhead_ms": 339.045,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "89cad70960744e518f1dbf266954baca",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 34.81,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 447.424,
+          "ttft_ms": null,
+          "overhead_ms": 233.951,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "e318f6070e93476aaef1f086d2d0f878",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 21.731,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 6,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 469.602,
+          "ttft_ms": null,
+          "overhead_ms": 338.36,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "fc86d8d6c95f4b2ea28c9e08d4968571",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 21.948,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 7,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 412.524,
+          "ttft_ms": null,
+          "overhead_ms": 247.056,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "c951ff14f34e4090ab7e7fbf812ed0e8",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 41.139,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 8,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 188.228,
+          "ttft_ms": null,
+          "overhead_ms": 110.08,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "d159d92b129743f7a433a8eaa3c26419",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 24.961,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 9,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 245.521,
+          "ttft_ms": null,
+          "overhead_ms": 158.929,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "aa4947269bfd4bdb87ff7676875ba44b",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 31.655,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 10,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 328.32,
+          "ttft_ms": null,
+          "overhead_ms": 260.895,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "3e59af24785741e4973c0965df773506",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 18.38,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 11,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 313.933,
+          "ttft_ms": null,
+          "overhead_ms": 180.531,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "e89c75246b5c4d2388e2a18a7805ebbd",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 32.933,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "policy": "adaptive",
+      "requests": 12,
+      "successes": 12,
+      "success_rate": 1.0,
+      "requests_per_second": 5.896,
+      "p50_ms": 290.325,
+      "p95_ms": 475.26,
+      "p99_ms": 475.26,
+      "overhead_p95_ms": 250.348,
+      "ttft_p95_ms": null,
+      "tokens": 660,
+      "estimated_cost": "0.000105600000",
+      "fallbacks": 0,
+      "quality": 1.0,
+      "evaluated": 12,
+      "circuit_before_recovery": "closed",
+      "circuit_after_recovery": "closed",
+      "recovery_ms": null,
+      "raw": [
+        {
+          "index": 0,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 367.178,
+          "ttft_ms": null,
+          "overhead_ms": 243.607,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "781584bf234e4714adbf0407945e8401",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 33.587,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 290.325,
+          "ttft_ms": null,
+          "overhead_ms": 169.122,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "00d5081e97b142d388de2403c274d63f",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 27.279,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 348.711,
+          "ttft_ms": null,
+          "overhead_ms": 231.298,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "30f542e1beba47328a4b8fd2d0441ddb",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 20.938,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 325.689,
+          "ttft_ms": null,
+          "overhead_ms": 125.157,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "c06f74799ced4fd19d190f4f8814fc9c",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 21.095,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 475.26,
+          "ttft_ms": null,
+          "overhead_ms": 179.927,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "e57d98583fd542a9970e9325ba647a5d",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 38.662,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 386.258,
+          "ttft_ms": null,
+          "overhead_ms": 243.292,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "8364194158ed4cb1a454424ecdcf3cf0",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 19.763,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 6,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 395.037,
+          "ttft_ms": null,
+          "overhead_ms": 250.348,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "867a18beff02459ab8d10ca9847fa3c8",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 60.983,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 7,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 251.394,
+          "ttft_ms": null,
+          "overhead_ms": 124.377,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "5742cee52df44c5f933f5e5aba545726",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 41.172,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 8,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 272.671,
+          "ttft_ms": null,
+          "overhead_ms": 182.538,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "297b8f8664544a0cae17d474c2bfd310",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 28.509,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 9,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 254.696,
+          "ttft_ms": null,
+          "overhead_ms": 134.013,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "671df1f4d2a2437a905fe29b34eb6604",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 24.753,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 10,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 233.345,
+          "ttft_ms": null,
+          "overhead_ms": 157.307,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "df96fe86a05b4988b6d5d0ea8e99784d",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 26.522,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        },
+        {
+          "index": 11,
+          "success": true,
+          "status": "success",
+          "model": "mock-steady",
+          "quality": true,
+          "cost": "0.000008800000",
+          "latency_ms": 255.078,
+          "ttft_ms": null,
+          "overhead_ms": 136.594,
+          "tokens": 55,
+          "cache": "bypass",
+          "attempts": [
+            {
+              "id": "858951a7118d498db0213955315d3078",
+              "model": "mock-steady",
+              "provider": "mock-steady",
+              "status": "success",
+              "latency_ms": 41.966,
+              "cost": "0.000008800000",
+              "cost_source": "estimated",
+              "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 3,
+                "total_tokens": 55
+              },
+              "attempt": 1,
+              "output_started": false,
+              "ambiguous": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

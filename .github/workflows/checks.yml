@@ -1,0 +1,92 @@
+name: Checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gateway:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: modelmesh
+          POSTGRES_DB: modelmesh_test
+          POSTGRES_PASSWORD: local-test-only
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 15
+      redis:
+        image: redis:7.4-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 15
+    env:
+      MM_TEST_DATABASE_URL: postgresql+asyncpg://modelmesh:local-test-only@127.0.0.1:5432/modelmesh_test
+      MM_TEST_REDIS_URL: redis://127.0.0.1:6379/15
+      MM_TEST_PGVECTOR: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked --python 3.12
+      - run: uv run ruff check backend examples benchmarks
+      - run: uv run ruff format --check backend examples benchmarks
+      - run: uv run mypy
+      - run: uv run pytest --cov=modelmesh --cov-report=term-missing
+      - name: Audit runtime dependencies
+        run: |
+          uv export --locked --no-dev --no-emit-project --no-hashes -o /tmp/modelmesh-requirements.txt
+          uvx pip-audit --no-deps -r /tmp/modelmesh-requirements.txt
+
+  dashboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: uv sync --locked --python 3.12
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run lint && npm run typecheck && npm run build && npm audit --audit-level=high
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm run test:e2e
+        working-directory: frontend
+        env:
+          MM_E2E_PRODUCTION: "1"
+
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f backend/Dockerfile .
+      - run: docker build frontend
+      - name: Check Compose startup with development credentials
+        env:
+          MM_SECRET: disposable-ci-development-key-0000001
+          MM_DB_PASSWORD: disposable-ci-password
+          MM_ADMIN_PASSWORD: disposable-ci-admin-password
+          MM_DEMO: "true"
+        run: |
+          docker compose up --build --wait --wait-timeout 180
+          curl --fail http://127.0.0.1:8000/ready
+          curl --fail http://127.0.0.1:3000/
+      - if: always()
+        run: docker compose logs
+        env:
+          MM_SECRET: disposable-ci-development-key-0000001
+          MM_DB_PASSWORD: disposable-ci-password
+          MM_ADMIN_PASSWORD: disposable-ci-admin-password
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker run --rm -v "${PWD}:/code:ro" ghcr.io/gitleaks/gitleaks:v8.30.0 dir /code --redact --no-banner

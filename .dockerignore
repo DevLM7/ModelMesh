@@ -1,0 +1,11 @@
+.env*
+.venv
+.git
+AGENTS.md
+*.db*
+**/__pycache__
+**/node_modules
+**/.next
+frontend
+benchmark-output
+/build

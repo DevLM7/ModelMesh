@@ -1,0 +1,252 @@
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime
+from decimal import Decimal
+from typing import Any
+from uuid import uuid4
+
+from sqlalchemy import (
+    JSON,
+    Double,
+    ForeignKey,
+    Index,
+    Numeric,
+    String,
+    Text,
+    case,
+    func,
+    select,
+    text,
+    tuple_,
+)
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+from .schema import BudgetSpec
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Tenant(Base):
+    __tablename__ = "tenants"
+    id: Mapped[str] = mapped_column(String(63), primary_key=True)
+    data: Mapped[dict[str, Any]] = mapped_column(JSON)
+
+
+class Record(Base):
+    __tablename__ = "catalog"
+    tenant: Mapped[str] = mapped_column(ForeignKey("tenants.id"), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20), primary_key=True)
+    id: Mapped[str] = mapped_column(String(63), primary_key=True)
+    data: Mapped[dict[str, Any]] = mapped_column(JSON)
+
+
+class AccessKey(Base):
+    __tablename__ = "access_keys"
+    id: Mapped[str] = mapped_column(String(63), primary_key=True)
+    tenant: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    digest: Mapped[str] = mapped_column(String(64), unique=True)
+    data: Mapped[dict[str, Any]] = mapped_column(JSON)
+    revoked: Mapped[bool] = mapped_column(default=False)
+    last_used: Mapped[float | None] = mapped_column(Double)
+
+
+class RequestLog(Base):
+    __tablename__ = "requests"
+    __table_args__ = (Index("ix_requests_tenant_created", "tenant", "created"),)
+    id: Mapped[str] = mapped_column(String(63), primary_key=True)
+    tenant: Mapped[str] = mapped_column(ForeignKey("tenants.id"))
+    project: Mapped[str] = mapped_column(String(63))
+    key: Mapped[str] = mapped_column(String(63))
+    created: Mapped[float] = mapped_column(Double)
+    latency_ms: Mapped[float | None] = mapped_column(Double)
+    status: Mapped[str] = mapped_column(String(32))
+    model: Mapped[str | None] = mapped_column(String(63))
+    provider: Mapped[str | None] = mapped_column(String(63))
+    data: Mapped[dict[str, Any]] = mapped_column(JSON)
+
+
+class Attempt(Base):
+    __tablename__ = "attempts"
+    __table_args__ = (
+        Index("ix_attempts_tenant_created", "tenant", "created"),
+        Index("ix_attempts_request", "request"),
+    )
+    id: Mapped[str] = mapped_column(String(63), primary_key=True)
+    request: Mapped[str] = mapped_column(ForeignKey("requests.id", ondelete="CASCADE"))
+    tenant: Mapped[str] = mapped_column(ForeignKey("tenants.id"))
+    project: Mapped[str] = mapped_column(String(63))
+    key: Mapped[str] = mapped_column(String(63))
+    model: Mapped[str] = mapped_column(String(63))
+    provider: Mapped[str] = mapped_column(String(63))
+    created: Mapped[float] = mapped_column(Double)
+    amount: Mapped[Decimal] = mapped_column(Numeric(24, 12))
+    status: Mapped[str] = mapped_column(String(32))
+    data: Mapped[dict[str, Any]] = mapped_column(JSON)
+
+
+class Audit(Base):
+    __tablename__ = "audit_events"
+    __table_args__ = (Index("ix_audit_events_tenant_created", "tenant", "created"),)
+    id: Mapped[str] = mapped_column(String(63), primary_key=True, default=lambda: uuid4().hex)
+    tenant: Mapped[str] = mapped_column(ForeignKey("tenants.id"))
+    actor: Mapped[str] = mapped_column(String(63))
+    action: Mapped[str] = mapped_column(Text)
+    created: Mapped[float] = mapped_column(Double)
+
+
+def now() -> float:
+    return datetime.now(UTC).timestamp()
+
+
+def period_start(period: str, timestamp: float) -> float:
+    point = datetime.fromtimestamp(timestamp, UTC)
+    return point.replace(
+        day=1 if period == "monthly" else point.day, hour=0, minute=0, second=0, microsecond=0
+    ).timestamp()
+
+
+class Database:
+    def __init__(self, url: str):
+        self.sqlite = url.startswith("sqlite")
+        self.engine = create_async_engine(url, pool_pre_ping=True, hide_parameters=True)
+        self.session = async_sessionmaker(self.engine, expire_on_commit=False)
+
+    @asynccontextmanager
+    async def write(self, tenant: str | None = None) -> AsyncIterator[AsyncSession]:
+        async with self.session() as db, db.begin():
+            if self.sqlite:
+                await db.execute(text("BEGIN IMMEDIATE"))
+            elif tenant is None:
+                await db.execute(text("SELECT pg_advisory_xact_lock(71736413)"))
+            else:
+                await db.execute(select(Tenant.id).where(Tenant.id == tenant).with_for_update())
+            yield db
+
+    async def get(self, tenant: str, kind: str, id: str) -> dict[str, Any] | None:
+        async with self.session() as db:
+            row = await db.get(Record, (tenant, kind, id))
+            return row.data if row else None
+
+    async def catalog(self, tenant: str, *kinds: str) -> dict[str, dict[str, dict[str, Any]]]:
+        result: dict[str, dict[str, dict[str, Any]]] = {kind: {} for kind in kinds}
+        async with self.session() as db:
+            rows = await db.scalars(
+                select(Record)
+                .where(Record.tenant == tenant, Record.kind.in_(kinds))
+                .order_by(Record.id)
+            )
+            for row in rows:
+                result[row.kind][row.id] = row.data
+        return result
+
+    async def start_request(self, row: RequestLog) -> None:
+        async with self.session.begin() as db:
+            db.add(row)
+
+    async def finish_request(
+        self, id: str, status: str, latency: float, data: dict[str, Any]
+    ) -> None:
+        async with self.session.begin() as db:
+            row = await db.get(RequestLog, id)
+            if row:
+                row.status = status
+                row.latency_ms = latency
+                row.data = data
+                row.model = data.get("selected_model")
+                row.provider = data.get("selected_provider")
+
+    async def balances(
+        self,
+        db: AsyncSession,
+        tenant: str,
+        project: str | None = None,
+        key: str | None = None,
+    ) -> list[dict[str, Any]]:
+        budgets = await db.scalars(
+            select(Record).where(Record.tenant == tenant, Record.kind == "budget")
+        )
+        summaries = []
+        instant = now()
+        for row in budgets:
+            spec = BudgetSpec.model_validate(row.data)
+            if project is not None and spec.scope == "project" and spec.subject != project:
+                continue
+            if key is not None and spec.scope == "key" and spec.subject != key:
+                continue
+            filters = [
+                Attempt.tenant == tenant,
+                Attempt.created >= period_start(spec.period, instant),
+            ]
+            if spec.scope == "project":
+                filters.append(Attempt.project == spec.subject)
+            if spec.scope == "key":
+                filters.append(Attempt.key == spec.subject)
+            amounts = (
+                await db.execute(
+                    select(
+                        *[
+                            func.coalesce(
+                                func.sum(case((Attempt.status == status, Attempt.amount), else_=0)),
+                                0,
+                            )
+                            for status in ("reserved", "actual", "estimated")
+                        ]
+                    ).where(*filters)
+                )
+            ).one()
+            reserved, actual, estimated = (
+                Decimal(str(value)).quantize(Decimal("0.000000000001")) for value in amounts
+            )
+            total = reserved + actual + estimated
+            summaries.append(
+                {
+                    "id": row.id,
+                    **spec.model_dump(),
+                    "reserved": reserved,
+                    "actual": actual,
+                    "estimated": estimated,
+                    "remaining": max(Decimal(0), spec.limit - total),
+                    "warning_reached": total >= spec.limit * Decimal(str(spec.warning)),
+                }
+            )
+        return summaries
+
+    async def reserve(
+        self, attempt: Attempt, expected: dict[tuple[str, str], dict | None]
+    ) -> str | None:
+        async with self.write(attempt.tenant) as db:
+            access = await db.get(AccessKey, attempt.key)
+            if not access or access.revoked:
+                return "invalid_key"
+            expires = access.data.get("expires_at")
+            if expires and datetime.fromisoformat(expires).timestamp() <= now():
+                return "invalid_key"
+            records = await db.scalars(
+                select(Record).where(
+                    Record.tenant == attempt.tenant,
+                    tuple_(Record.kind, Record.id).in_(list(expected)),
+                )
+            )
+            current = {(row.kind, row.id): row.data for row in records}
+            if any(current.get(key) != original for key, original in expected.items()):
+                return "routing_changed"
+            budgets = await self.balances(db, attempt.tenant, attempt.project, attempt.key)
+            if any(b["hard"] and attempt.amount > b["remaining"] for b in budgets):
+                return "budget_exhausted"
+            db.add(attempt)
+        return None
+
+    async def settle(
+        self, attempt: Attempt, status: str, amount: Decimal, data: dict[str, Any]
+    ) -> None:
+        async with self.write(attempt.tenant) as db:
+            row = await db.get(Attempt, attempt.id)
+            if row and row.status == "reserved":
+                row.amount = amount
+                row.status = status
+                row.data = {**row.data, **data}

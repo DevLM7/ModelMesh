@@ -1,0 +1,8 @@
+{
+  "workload": 8,
+  "concurrency": 1,
+  "seed": 42,
+  "policies": ["fastest"],
+  "recovery": true,
+  "failure": {"failure": "outage", "failure_rate": 1, "latency_ms": 15}
+}

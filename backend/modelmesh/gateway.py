@@ -13,14 +13,23 @@ from anyio import CancelScope
 from sqlalchemy.exc import SQLAlchemyError
 
 from .config import Settings
-from .database import Attempt, Database, RequestLog, now
+from .database import Attempt, BenchmarkJob, Database, RequestLog, now
 from .providers import Adapters, ProviderError, checked_usage, usage
-from .routing import decide, model_key, price, provider_key
+from .routing import PRESETS, decide, model_key, price, provider_key
 from .schema import Chat, Embedding, Inference, MeshOptions, Policy, input_tokens
 from .security import GatewayError, InferenceKey
 from .semantic import SemanticCache
 from .state import State
 from .telemetry import Telemetry
+
+
+def benchmark_catalog_revision(catalog: dict, models: list[str]) -> str:
+    entries = []
+    for id in sorted(set(models)):
+        model = catalog["model"].get(id)
+        provider = catalog["provider"].get(model["provider"]) if model else None
+        entries.append((id, model, provider))
+    return hashlib.sha256(json.dumps(entries, sort_keys=True).encode()).hexdigest()
 
 
 class Gateway:
@@ -40,7 +49,6 @@ class Gateway:
             config,
             metrics,
         )
-        self.jobs: set[asyncio.Task] = set()
         self.semantic = semantic
 
     async def route(
@@ -50,8 +58,6 @@ class Gateway:
         simulate: bool = False,
         override: Policy | None = None,
     ):
-        from .routing import PRESETS
-
         catalog = await self.db.catalog(key.tenant, "model", "provider", "policy", "project")
         project = catalog["project"].get(key.spec.project)
         if not project:
@@ -96,7 +102,12 @@ class Gateway:
         return decision, revision, catalog
 
     async def run(
-        self, key: InferenceKey, request: Inference, id: str
+        self,
+        key: InferenceKey,
+        request: Inference,
+        id: str,
+        *,
+        benchmark: BenchmarkJob | None = None,
     ) -> AsyncGenerator[dict, None]:
         started = time.perf_counter()
         deadline = asyncio.get_running_loop().time() + self.config.deadline_seconds
@@ -139,9 +150,26 @@ class Gateway:
             if not permit:
                 raise GatewayError(429, reason or "rate_limit", "Request capacity exceeded", retry)
             with self.metrics.span("routing"):
-                decision, revision, catalog = await self.route(key, request)
+                override = (
+                    Policy.model_validate(
+                        {"strategy": PRESETS[request.model.removeprefix("auto:")]}
+                    )
+                    if benchmark
+                    else None
+                )
+                decision, revision, catalog = await self.route(key, request, override=override)
+            if benchmark and (
+                not benchmark.lease_owner
+                or benchmark.catalog_revision
+                != benchmark_catalog_revision(catalog, key.spec.models)
+            ):
+                raise GatewayError(
+                    409, "experiment_catalog_changed", "Live benchmark catalog changed"
+                )
             detail = decision.explanation
-            detail["authentication"] = "api_key"
+            detail["authentication"] = "benchmark" if benchmark else "api_key"
+            if benchmark:
+                detail["experiment_id"] = benchmark.id
             stream = isinstance(request, Chat) and request.stream
             if not decision.candidates:
                 reasons = [reason for item in detail["rejected"] for reason in item["reasons"]]
@@ -346,7 +374,15 @@ class Gateway:
                         key=key.id,
                         model=candidate.id,
                         provider=candidate.model.provider,
-                        amount=candidate.reserve,
+                        amount=(
+                            price(
+                                candidate.model,
+                                candidate.model.context_window,
+                                candidate.output_tokens,
+                            )
+                            if benchmark
+                            else candidate.reserve
+                        ),
                         created=now(),
                         status="reserved",
                         data={
@@ -374,6 +410,7 @@ class Gateway:
                                         key.spec.project
                                     ],
                                 },
+                                benchmark_lease=benchmark.lease_owner if benchmark else None,
                             )
                     except BaseException:
                         with CancelScope(shield=True):
@@ -401,6 +438,8 @@ class Gateway:
                             raise GatewayError(
                                 401, rejected, "Inference API key is invalid or expired"
                             )
+                        if rejected == "experiment_lease_lost":
+                            raise GatewayError(409, rejected, "Benchmark worker lease expired")
                         last_error = GatewayError(
                             429, rejected, "Budget no longer permits this attempt"
                         )
@@ -464,7 +503,7 @@ class Gateway:
                             await iterator.aclose()
                             duration = (time.perf_counter() - begin_attempt) * 1000
                             source = "estimated"
-                            amount = candidate.reserve
+                            amount = ticket.amount
                             if token_data:
                                 source = "actual"
                                 cached_usage = (token_data.get("prompt_tokens_details") or {}).get(

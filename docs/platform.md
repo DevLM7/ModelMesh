@@ -142,7 +142,7 @@ Inference keys and administrative sessions use different token types. Bootstrap 
 | `POST /admin/password` | Change the current account password and invalidate its sessions |
 | `GET /admin/analytics`, `GET /admin/audit` | Tenant telemetry and change history |
 | `POST /admin/cache/{project}/invalidate` | Invalidate a project cache namespace |
-| `GET/POST /admin/benchmarks`, `GET /admin/benchmarks/{id}` | Run, query, inspect and export experiments |
+| `GET/POST /admin/benchmarks`, `GET /admin/benchmarks/{id}` | Queue, list, inspect and export mock or live jobs. Add `?format=csv` to export per-policy measurements |
 
 The optional `mesh` request object supports `task`, `private`, `provider`, `deployment`, `max_cost`, `max_latency_ms`, `cache`, `semantic_cache`, `seed` and `extensions`. Provider-specific extension objects are limited to `gemini.google`, `openrouter.reasoning`, and `custom.vendor_options`. Unsupported feature combinations fail eligibility checks. Extend adapters by declaring request compatibility, provider-specific request and response conversion, and upstream error semantics with controlled HTTP contract tests.
 
@@ -152,13 +152,37 @@ RAGForge can use a ModelMesh inference key by pointing its OpenAI-compatible cli
 
 For Ollama, configure an exact origin such as `http://host.docker.internal:11434` for a trusted Windows development instance, then register its `/v1` base URL and model names. The explicit private flag controls whether the registry allows that deployment for private requests.
 
-Benchmark jobs run in process over a separate mock-only gateway and SQLite file. Each policy receives independent state and the same seeded input sequence. Raw timings include transport and database overhead under the test configuration. Reference evaluators support exact string matches, normalized classification, numeric equality and parsed JSON equality. Failure Laboratory restores the simulated provider and records probe recovery. Process termination interrupts or eventually expires an unfinished job. The Locust workload can exercise a running deployment with a mock-enabled inference key. For high concurrency tests, configure key, workspace and mock provider concurrency and rate limits intentionally.
+## Benchmark jobs and spending limits
+
+Benchmark Studio defaults to **Isolated mock providers**. Mock policies run on a separate gateway and SQLite database. Each policy starts with independent routing state and uses the same seeded input sequence. Failure Laboratory can inject faults only in this isolated mode. Reference evaluators support exact string matches, normalized classification, numeric equality and parsed JSON equality.
+
+For live inference, register the provider and its models first. Select **Configured providers** and supply an explicit model allowlist, billing project, maximum output tokens and positive spending limit in USD. Use positive input and output prices for hosted models. A deployment marked local can have a zero tariff. Prompts go to the selected providers and reference answers stay with the gateway. Submit the same fields through `POST /admin/benchmarks` or pass them to `modelmesh benchmark run --config`. Adapt the model IDs in this example to your workspace.
+
+```json
+{
+  "mode": "live",
+  "models": ["registered-chat"],
+  "project": "default",
+  "budget": "0.25",
+  "max_tokens": 32,
+  "policies": ["cheapest", "fastest", "balanced"],
+  "workload": 4,
+  "concurrency": 1,
+  "dataset": [{"prompt": "Reply with OK.", "expected": "OK"}]
+}
+```
+
+The gateway shares each live job's limit across all its requests, policies, retries and replicas. Before dispatch it reserves the configured input tariff at the model's full context window plus the configured output-token cap. Reported usage reconciles that reservation. Ambiguous calls hold their reservation or count it as estimated spend. Tenant and project budgets remain in effect. Reports separate reported, estimated and reserved amounts. The cap applies to ModelMesh accounting at registered tariffs. Configure a provider-side spending limit if the vendor's invoice can include charges outside those tariffs.
+
+Each replica runs a database-backed worker. PostgreSQL row locks and renewable leases prevent replicas from claiming the same job. On restart, workers resume completed mock policies and completed live samples from durable checkpoints. The worker reruns only an unfinished mock policy. A live sample recorded as started is never sent again because its provider may have accepted the call. Later samples continue when funds and capacity allow. Pending jobs expire 24 hours after submission. Model or provider configuration changes invalidate an approved live job before further dispatch. Job prompts and reference answers are encrypted while needed for recovery. Checking status or downloading the report does not expose them.
+
+The Locust workload can exercise a running deployment with a mock-enabled inference key. For high concurrency tests, configure key, workspace and mock provider concurrency and rate limits intentionally.
 
 ## Verification limits and production considerations
 
 - Live provider calls have cost and credentials requirements. Contract fixtures verify the implemented wire shapes without paid accounts.
 - Estimated budget reservations cannot guarantee final upstream invoices. Use provider-side spend limits alongside ModelMesh.
 - Request and attempt history is retained for at least 32 days to preserve monthly budgets. Workspace retention governs audit records and longer request retention. Aggregate analytics cap response work to 10,000 requests and 30,000 attempts per query and report truncation.
-- The bundled experiment engine runs only isolated mock-provider workloads. Real-provider budget-approved benchmark orchestration and durable job resumption are pending.
+- Live benchmarks share the selected providers' operational routing state and vendor quotas. They exercise registered tariffs, so reconcile actual vendor invoices when validating a production deployment.
 - Tenant members use local password accounts. SSO, per-user multi-tenant memberships, key editing, notification delivery, and opt-in raw request logging are outside the current implementation.
 - Redistribution of Docker images and packages is a separate release action. No cloud account or model is provisioned by this repository.

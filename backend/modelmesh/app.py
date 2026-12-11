@@ -18,7 +18,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .admin import router as admin_router
 from .config import Settings
-from .database import Attempt, Audit, Database, RequestLog, Tenant, now
+from .database import Attempt, Audit, BenchmarkJob, Database, RequestLog, Tenant, now
 from .gateway import Gateway
 from .providers import Adapters
 from .schema import Chat, Embedding
@@ -147,7 +147,10 @@ async def retention(database: Database, settings: Settings, semantic: SemanticCa
         await asyncio.sleep(3600)
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, *, benchmark_worker: bool = True) -> FastAPI:
+    from .experiment_jobs import router as benchmark_router
+    from .experiment_jobs import worker
+
     cfg = settings or Settings()  # type: ignore[call-arg]
 
     @asynccontextmanager
@@ -160,7 +163,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             trust_env=False,
             limits=httpx.Limits(max_connections=512, max_keepalive_connections=128),
         ) as client:
-            task = None
+            tasks = []
             try:
                 await bootstrap(db, cfg)
                 if state.redis:
@@ -171,18 +174,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 app.state.gateway = Gateway(
                     db, state, Adapters(client, cfg), cfg, telemetry, semantic
                 )
-                task = asyncio.create_task(retention(db, cfg, semantic))
+                tasks.append(asyncio.create_task(retention(db, cfg, semantic)))
+                if benchmark_worker:
+                    tasks.append(asyncio.create_task(worker(app.state.gateway)))
                 yield
             finally:
-                if hasattr(app.state, "gateway"):
-                    jobs = tuple(app.state.gateway.jobs)
-                    for job in jobs:
-                        job.cancel()
-                    await asyncio.gather(*jobs, return_exceptions=True)
-                if task:
+                for task in tasks:
                     task.cancel()
-                    with suppress(asyncio.CancelledError):
-                        await task
+                await asyncio.gather(*tasks, return_exceptions=True)
                 if state.redis:
                     await state.redis.aclose()
                 await db.engine.dispose()
@@ -232,6 +231,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         g = request.app.state.gateway
         async with g.db.session() as db:
             await db.execute(text("SELECT 1 FROM tenants LIMIT 1"))
+            if benchmark_worker:
+                await db.execute(select(BenchmarkJob.id).limit(1))
         if g.state.redis:
             await g.state.redis.execute_command("PING")
         return {"status": "ready", "coordination": "redis" if g.state.redis else "local"}
@@ -343,8 +344,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         request: Request, body: Embedding, access: Annotated[InferenceKey, Depends(key)]
     ):
         return await invoke(request, body, access)
-
-    from .benchmarks import router as benchmark_router
 
     app.include_router(benchmark_router)
     app.include_router(admin_router)

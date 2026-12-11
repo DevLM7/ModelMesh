@@ -60,7 +60,7 @@ The dashboard forwards requests under its own origin to `MM_BACKEND_URL`, defaul
 - Offers explicit model selection, ordered fallback chains, round-robin, weighted round-robin, cost, latency, reliability, quality, balanced, local-first, privacy-first and adaptive policies.
 - Coordinates provider admission, circuit breakers and rate limits across replicas with Redis. Reserves each billable attempt in PostgreSQL before dispatch.
 - Stores tenant-scoped request explanations, token usage sources, price snapshots, spend and audit records. The dashboard reads those records directly.
-- Runs isolated mock-provider benchmarks, labeled evaluations, and outage recovery experiments. Reports contain measured data and support JSON and CSV export.
+- Runs isolated mock benchmarks, outage recovery experiments, and live-provider benchmarks with an explicit USD limit. Jobs resume from persisted checkpoints after a restart. Reports support JSON and CSV export.
 - Provides namespaced, opt-in exact caching and an optional pgvector-enabled semantic cache for explicitly marked creative requests.
 
 ## Providers
@@ -94,6 +94,8 @@ uv run modelmesh benchmark results EXPERIMENT_ID
 ```
 
 Administrative CLI operations use `MM_SESSION`, returned by `POST /admin/session`. See the [examples](examples) for Python, official OpenAI clients, TypeScript retrieval, LangChain tools, and the [RAGForge integration](docs/platform.md#client-integration).
+
+For live benchmarks, select **Configured providers** in Benchmark Studio or submit a JSON specification with the CLI. [Live benchmark configuration and spending limits](docs/platform.md#benchmark-jobs-and-spending-limits)
 
 ### Documentation
 

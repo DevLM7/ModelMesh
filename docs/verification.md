@@ -15,7 +15,7 @@ ModelMesh is a working self-hosted gateway and operator console with a determini
 
 Installation and environment configuration are in the [README](../README.md). The [platform guide](platform.md) covers routes, supported provider operations, scoring, security, storage and production setup.
 
-## Automated verification
+## Baseline automated verification
 
 | Check | Result |
 | --- | --- |
@@ -32,6 +32,20 @@ Installation and environment configuration are in the [README](../README.md). Th
 | Docker Compose | YAML parsed. Docker Engine and the Compose CLI were unavailable on this Windows host |
 
 The [coverage data](coverage.json) includes per-file results. The 85% target was met in routing, storage, authentication and coordination. Provider adapters and orchestration fell below that target in the recorded full suite.
+
+## Live benchmarks and durable jobs
+
+Live runs require a model allowlist and a positive USD limit. The gateway reserves a conservative amount per attempt against one limit for the entire run, including retries and fallback. Reports show ledger amounts for provider-reported usage, estimated charges, and open reservations. The limit uses registered model prices and cannot enforce a provider's external invoice.
+
+Restart verification covers worker lease contention, reuse of completed samples, recovery of unstarted work, and preservation of reservations for interrupted calls. A replacement worker records an interrupted sample without sending the same request again.
+
+The follow-up backend suite passed all 59 tests with 81% statement coverage. It used native PostgreSQL 16.15, pgvector 0.8.6 and Redis 8.12.2. It exercised the new jobs on SQLite and PostgreSQL, Alembic upgrade and downgrade on both databases, and pgvector similarity, expiry and workspace and project isolation. [pgvector installation notes](https://github.com/pgvector/pgvector#installation-notes)
+
+The Next.js production build and all three standalone Playwright workflows passed, including live benchmark configuration and validation. A separate development-mode browser run timed out at sign-in on this host.
+
+Direct chat and SSE passed against the OpenAI-compatible endpoint of a real local llama.cpp server running SmolLM2-135M-Instruct. The JSON and streaming benchmark jobs each completed four out of four samples and reported 172 tokens. Both used a $0.02 job limit and a zero-cost local tariff. JSON and CSV downloads passed. [llama.cpp release](https://github.com/ggml-org/llama.cpp/releases/tag/b13171) · [SmolLM2 model](https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF)
+
+The standalone Docker Compose CLI accepted the resolved configuration with `docker-compose config --quiet`. Service startup and image builds could not run because the host has no Docker Engine connection.
 
 ## Routing benchmarks
 
@@ -74,8 +88,8 @@ To repeat the burst, set `MM_LOAD_DATABASE` to an empty disposable `postgresql+a
 
 ## Remaining verification and scope
 
-Live OpenAI, Gemini, Anthropic, Groq, OpenRouter, Ollama and custom provider calls require configured endpoints, credentials and model settings. Hosted-provider suites use controlled fixtures. Local PostgreSQL lacked pgvector, so the opt-in semantic-cache integration check remains in CI. Container startup and image builds also remain in CI because this host has no Docker engine.
+Live hosted-provider calls still need configured credentials. The hosted-provider suites use controlled HTTP fixtures. The live local check exercised the custom OpenAI-compatible adapter. The Ollama-specific endpoint was covered by contract tests.
 
-Benchmark jobs persist status and completed output. Real-provider benchmark execution and durable resumption after a gateway process stops remain unimplemented. Administrative rate control and budget warnings are visible inside the platform. External budget-alert delivery, raw content logging, SSO and advanced evaluation plug-ins remain outside the delivered implementation.
+Administrative rate control and budget warnings are visible inside the platform. External budget-alert delivery, raw content logging, SSO and advanced evaluation plug-ins remain outside the delivered implementation.
 
 Before production use, run Compose in a Docker environment, verify the models and rates registered for your provider accounts, repeat load tests on your target deployment, and set provider-side spending caps, TLS and egress policy.

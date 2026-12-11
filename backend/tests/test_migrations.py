@@ -35,9 +35,16 @@ async def test_upgrade_check_and_downgrade(tmp_path, kind):
     try:
         async with db.engine.connect() as conn:
             names = await conn.run_sync(lambda connection: inspect(connection).get_table_names())
-        assert {"access_keys", "attempts", "requests", "tenants", "catalog", "audit_events"} <= set(
-            names
-        )
+        assert {
+            "access_keys",
+            "attempts",
+            "requests",
+            "tenants",
+            "catalog",
+            "audit_events",
+            "benchmark_jobs",
+            "benchmark_checkpoints",
+        } <= set(names)
     finally:
         await db.engine.dispose()
         alembic("downgrade", "base")

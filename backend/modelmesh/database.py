@@ -23,6 +23,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.sql.elements import ColumnElement
 
 from .schema import BudgetSpec
 
@@ -75,6 +76,7 @@ class Attempt(Base):
     __table_args__ = (
         Index("ix_attempts_tenant_created", "tenant", "created"),
         Index("ix_attempts_request", "request"),
+        Index("ix_attempts_tenant_key", "tenant", "key"),
     )
     id: Mapped[str] = mapped_column(String(63), primary_key=True)
     request: Mapped[str] = mapped_column(ForeignKey("requests.id", ondelete="CASCADE"))
@@ -97,6 +99,51 @@ class Audit(Base):
     actor: Mapped[str] = mapped_column(String(63))
     action: Mapped[str] = mapped_column(Text)
     created: Mapped[float] = mapped_column(Double)
+
+
+class BenchmarkJob(Base):
+    __tablename__ = "benchmark_jobs"
+    __table_args__ = (
+        Index("ix_benchmark_jobs_ready", "status", "lease_until", "created"),
+        Index("ix_benchmark_jobs_tenant_created", "tenant", "created"),
+    )
+    id: Mapped[str] = mapped_column(String(63), primary_key=True)
+    tenant: Mapped[str] = mapped_column(ForeignKey("tenants.id"))
+    mode: Mapped[str] = mapped_column(String(8))
+    status: Mapped[str] = mapped_column(String(16))
+    created: Mapped[float] = mapped_column(Double)
+    expires: Mapped[float] = mapped_column(Double)
+    started: Mapped[float | None] = mapped_column(Double)
+    completed: Mapped[float | None] = mapped_column(Double)
+    lease_owner: Mapped[str | None] = mapped_column(String(63))
+    lease_until: Mapped[float] = mapped_column(Double, default=0)
+    payload: Mapped[str | None] = mapped_column(Text)
+    catalog_revision: Mapped[str | None] = mapped_column(String(64))
+    spending_limit: Mapped[Decimal | None] = mapped_column(Numeric(24, 12))
+    report: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    error: Mapped[str | None] = mapped_column(String(160))
+
+    def owned_by(self, lease: str | None) -> bool:
+        return bool(
+            lease
+            and self.lease_owner == lease
+            and self.status == "running"
+            and self.lease_until > now()
+            and self.expires > now()
+        )
+
+
+class BenchmarkCheckpoint(Base):
+    __tablename__ = "benchmark_checkpoints"
+    job: Mapped[str] = mapped_column(
+        ForeignKey("benchmark_jobs.id", ondelete="CASCADE"), primary_key=True
+    )
+    policy: Mapped[str] = mapped_column(String(32), primary_key=True)
+    ordinal: Mapped[int] = mapped_column(primary_key=True)
+    request_id: Mapped[str] = mapped_column(String(63))
+    started: Mapped[float] = mapped_column(Double)
+    completed: Mapped[float | None] = mapped_column(Double)
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSON)
 
 
 def now() -> float:
@@ -186,22 +233,8 @@ class Database:
                 filters.append(Attempt.project == spec.subject)
             if spec.scope == "key":
                 filters.append(Attempt.key == spec.subject)
-            amounts = (
-                await db.execute(
-                    select(
-                        *[
-                            func.coalesce(
-                                func.sum(case((Attempt.status == status, Attempt.amount), else_=0)),
-                                0,
-                            )
-                            for status in ("reserved", "actual", "estimated")
-                        ]
-                    ).where(*filters)
-                )
-            ).one()
-            reserved, actual, estimated = (
-                Decimal(str(value)).quantize(Decimal("0.000000000001")) for value in amounts
-            )
+            amounts = await self.usage_amounts(db, *filters)
+            reserved, actual, estimated = (amounts[k] for k in ("reserved", "actual", "estimated"))
             total = reserved + actual + estimated
             summaries.append(
                 {
@@ -216,8 +249,31 @@ class Database:
             )
         return summaries
 
+    @staticmethod
+    async def usage_amounts(db: AsyncSession, *filters: ColumnElement[bool]) -> dict[str, Decimal]:
+        states = ("reserved", "actual", "estimated")
+        amounts = (
+            await db.execute(
+                select(
+                    *[
+                        func.coalesce(
+                            func.sum(case((Attempt.status == status, Attempt.amount), else_=0)), 0
+                        )
+                        for status in states
+                    ]
+                ).where(*filters)
+            )
+        ).one()
+        return {
+            status: Decimal(str(amount)).quantize(Decimal("0.000000000001"))
+            for status, amount in zip(states, amounts)
+        }
+
     async def reserve(
-        self, attempt: Attempt, expected: dict[tuple[str, str], dict | None]
+        self,
+        attempt: Attempt,
+        expected: dict[tuple[str, str], dict | None],
+        benchmark_lease: str | None = None,
     ) -> str | None:
         async with self.write(attempt.tenant) as db:
             access = await db.get(AccessKey, attempt.key)
@@ -238,6 +294,21 @@ class Database:
             budgets = await self.balances(db, attempt.tenant, attempt.project, attempt.key)
             if any(b["hard"] and attempt.amount > b["remaining"] for b in budgets):
                 return "budget_exhausted"
+            if benchmark_lease is not None:
+                job = await db.get(BenchmarkJob, attempt.key, with_for_update=not self.sqlite)
+                if (
+                    not job
+                    or job.tenant != attempt.tenant
+                    or job.mode != "live"
+                    or not job.owned_by(benchmark_lease)
+                    or job.spending_limit is None
+                ):
+                    return "experiment_lease_lost"
+                amounts = await self.usage_amounts(
+                    db, Attempt.tenant == attempt.tenant, Attempt.key == job.id
+                )
+                if sum(amounts.values()) + attempt.amount > job.spending_limit:
+                    return "experiment_budget_exhausted"
             db.add(attempt)
         return None
 

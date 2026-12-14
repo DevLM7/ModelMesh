@@ -2,6 +2,8 @@
 
 ModelMesh is a self-hosted LLM gateway with an OpenAI-compatible API. Register cloud and local models in one place, apply tenant and project controls, and route each request by estimated cost, observed latency, reliability, quality, and provider capacity.
 
+See the dashboard preview and compare measured routing policies on the [ModelMesh project site](https://devlm7.github.io/ModelMesh/).
+
 ## Quick start
 
 Python 3.11+ and Node.js 22 are supported. The Docker images use Python 3.12 and Node.js 22. The local mock providers require no cloud account.

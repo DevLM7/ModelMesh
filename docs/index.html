@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore ModelMesh, a self-hosted multi-provider LLM gateway, and compare its measured routing benchmarks.">
+  <meta name="color-scheme" content="dark">
+  <title>ModelMesh — Self-hosted LLM gateway</title>
+  <link rel="stylesheet" href="./pages.css">
+  <script src="./pages.js" defer></script>
+</head>
+<body>
+  <header class="wrap masthead">
+    <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">M</span> ModelMesh</a>
+    <nav aria-label="Project">
+      <a href="#benchmarks">Benchmarks</a>
+      <a href="https://github.com/DevLM7/ModelMesh">GitHub ↗</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="intro">
+      <div class="hero-copy">
+        <p class="eyebrow">Open-source LLM gateway</p>
+        <h1 id="intro">One endpoint for your models.</h1>
+        <p class="lead">Route requests across cloud and local models with explainable decisions, automatic failover, and enforceable spend limits.</p>
+        <div class="actions">
+          <a class="button primary" href="https://github.com/DevLM7/ModelMesh#quick-start">Run ModelMesh</a>
+          <a class="button" href="#benchmarks">Explore benchmarks</a>
+        </div>
+      </div>
+      <figure class="preview">
+        <a href="./dashboard.png" aria-label="Open the full ModelMesh dashboard screenshot">
+          <img src="./dashboard.png" width="1440" height="1106" alt="ModelMesh dashboard showing request telemetry, provider health, and spend by provider">
+        </a>
+        <figcaption>Dashboard preview with recorded mock-provider telemetry</figcaption>
+      </figure>
+    </section>
+    <div class="features">
+      <section><h2>OpenAI-compatible</h2><p>Send chat, streaming, and embedding requests through a shared API.</p></section>
+      <section><h2>Policy-based routing</h2><p>Choose how costs, latency, and reliability affect model selection.</p></section>
+      <section><h2>Usage and budgets</h2><p>Track reported and estimated costs and enforce workspace, project, or key limits.</p></section>
+    </div>
+    <section class="bench" id="benchmarks" aria-labelledby="benchmark-heading">
+      <div class="bench-heading">
+        <div>
+          <h2 id="benchmark-heading">Compare routing policies</h2>
+          <p id="benchmark-context">Recorded results from the controlled mock-provider benchmark.</p>
+        </div>
+        <label for="metric" hidden>Metric
+          <select id="metric">
+            <option value="latency">P95 latency</option>
+            <option value="throughput">Throughput</option>
+            <option value="cost">Estimated cost</option>
+          </select>
+        </label>
+      </div>
+      <p id="benchmark-status" role="status" hidden></p>
+      <div id="benchmark-chart" class="chart" aria-describedby="benchmark-context" aria-live="polite"></div>
+      <a class="text-link" href="./benchmark-baselines.json">Download benchmark data (JSON) ↗</a>
+    </section>
+    <section class="hosting" aria-labelledby="hosting-heading">
+      <div><h2 id="hosting-heading">Run the full stack</h2>
+        <p>GitHub Pages hosts this project preview. Live inference and the signed-in dashboard run on your own ModelMesh deployment.</p>
+      </div>
+      <a class="button" href="https://github.com/DevLM7/ModelMesh#quick-start">Self-hosting guide ↗</a>
+    </section>
+  </main>
+  <footer class="wrap"><span>ModelMesh · MIT license</span><a href="https://github.com/DevLM7/ModelMesh/blob/main/docs/platform.md">Platform documentation ↗</a></footer>
+</body>
+</html>
